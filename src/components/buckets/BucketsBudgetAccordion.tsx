@@ -115,7 +115,7 @@ export function BucketsBudgetAccordion({
                 summary={summary}
                 isLoading={isLoadingRates}
                 className={cn(
-                  "border-b border-gray-200",
+                  "border-b border-gray-200 dark:border-gray-800",
                   index === budgetSummaries.length - 1 && "border-b-0",
                 )}
               />
