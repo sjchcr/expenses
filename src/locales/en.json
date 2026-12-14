@@ -459,6 +459,7 @@
     "budget": "budget",
     "total": "Monthly total",
     "spent": "Spent",
+    "planned": "Planned",
     "remaining": "Remaining",
     "over": "Over budget",
     "active": "Active",

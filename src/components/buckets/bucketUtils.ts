@@ -37,6 +37,7 @@ export const getPercentage = (baseline: number, value: number): number =>
 export interface BucketBudgetSummary {
   bucket: ExpenseBucket;
   spent: number;
+  planned: number;
   remaining: number;
   hasAllRates: boolean;
 }
@@ -81,12 +82,12 @@ export function getBucketBudgetSummaries({
     }
 
     const categoryIds = new Set(activeCategoryIds);
+    let planned = 0;
     let spent = 0;
     let hasAllRates = true;
 
     expenses.forEach((expense) => {
       if (!expense.category_id || !categoryIds.has(expense.category_id)) return;
-
       expense.amounts.forEach((amountData) => {
         const convertedAmount = convertAmount(
           amountData.amount,
@@ -101,7 +102,13 @@ export function getBucketBudgetSummaries({
           return;
         }
 
-        spent += convertedAmount;
+        // Payment state is tracked per amount, so partially paid expenses
+        // contribute to both spent and planned totals.
+        if (amountData.paid ?? expense.is_paid) {
+          spent += convertedAmount;
+        } else {
+          planned += convertedAmount;
+        }
       });
     });
 
@@ -115,7 +122,8 @@ export function getBucketBudgetSummaries({
     return {
       bucket: summaryBucket,
       spent,
-      remaining: summaryBucket.monthly_budget - spent,
+      planned,
+      remaining: summaryBucket.monthly_budget - spent - planned,
       hasAllRates,
     };
   });
@@ -140,7 +148,8 @@ export function getTotalsByCurrency(
     ),
   };
   const spent = summaries.reduce((sum, s) => sum + s.spent, 0);
+  const planned = summaries.reduce((sum, s) => sum + s.planned, 0);
   const remaining = summaries.reduce((sum, s) => sum + s.remaining, 0);
 
-  return { bucket, spent, remaining, hasAllRates: true };
+  return { bucket, spent, planned, remaining, hasAllRates: true };
 }

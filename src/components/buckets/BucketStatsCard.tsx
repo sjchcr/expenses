@@ -4,7 +4,6 @@ import {
   getPercentage,
   type BucketBudgetSummary,
 } from "@/components/buckets/bucketUtils";
-import { Progress } from "@/components/ui/progress";
 import { t } from "i18next";
 import { cn } from "@/lib/utils";
 
@@ -18,8 +17,13 @@ const BucketStatsCard = ({
   className?: string;
 }) => {
   const budget = summary.bucket.monthly_budget;
-  const spentPercent =
-    budget > 0 ? Math.min((summary.spent / budget) * 100, 100) : 0;
+  const barTotal = Math.max(budget, summary.spent + summary.planned);
+  const spentPercent = barTotal > 0 ? (summary.spent / barTotal) * 100 : 0;
+  const plannedPercent = barTotal > 0 ? (summary.planned / barTotal) * 100 : 0;
+  const remainingPercent =
+    budget > 0
+      ? Math.min((Math.max(summary.remaining, 0) / budget) * 100, 100)
+      : 0;
   const isNegative = summary.remaining < 0;
   return (
     <div
@@ -34,20 +38,42 @@ const BucketStatsCard = ({
             {formatBudgetAmount(summary.bucket.monthly_budget)}{" "}
             {t("buckets.budget")}
           </p>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-            <Progress
-              value={spentPercent}
+          <div
+            className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-muted"
+            role="img"
+            aria-label={`${t("buckets.spent")}: ${spentPercent.toFixed(1)}%, ${t("buckets.planned")}: ${plannedPercent.toFixed(1)}%, ${t("buckets.remaining")}: ${remainingPercent.toFixed(1)}%`}
+          >
+            <div
               className={cn(
-                isNegative
-                  ? "*:data-[slot=progress-indicator]:bg-red-500 bg-red-100"
-                  : "*:data-[slot=progress-indicator]:bg-emerald-700 bg-emerald-200",
+                "h-full shrink-0 bg-emerald-700",
+                isNegative && "bg-red-500",
               )}
+              style={{ width: `${spentPercent}%` }}
+            />
+            <div
+              className={cn(
+                "h-full shrink-0 bg-emerald-500",
+                isNegative && "bg-red-400",
+              )}
+              style={{ width: `${plannedPercent}%` }}
+            />
+            <div
+              className="h-full shrink-0 bg-muted-foreground/20"
+              style={{ width: `${remainingPercent}%` }}
             />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
-            <p className="text-muted-foreground">{t("buckets.spent")}</p>
+            <div className="flex items-center gap-1">
+              <div
+                className={cn(
+                  "w-2 h-2 rounded-full shrink-0 bg-emerald-700",
+                  isNegative && "bg-red-500",
+                )}
+              />
+              <p className="text-muted-foreground">{t("buckets.spent")}</p>
+            </div>
             <p className="flex gap-1 font-medium tabular-nums">
               {summary.hasAllRates ? (
                 <>
@@ -70,7 +96,41 @@ const BucketStatsCard = ({
             </p>
           </div>
           <div>
-            <p className="text-muted-foreground">{t("buckets.remaining")}</p>
+            <div className="flex items-center gap-1">
+              <div
+                className={cn(
+                  "w-2 h-2 rounded-full shrink-0 bg-emerald-500",
+                  isNegative && "bg-red-400",
+                )}
+              />
+              <p className="text-muted-foreground">{t("buckets.planned")}</p>
+            </div>
+            <p className="flex gap-1 font-medium tabular-nums">
+              {summary.hasAllRates ? (
+                <>
+                  {getCurrencySymbol(summary.bucket.currency)}
+                  {formatBudgetAmount(summary.planned)}
+                  <span className="text-muted-foreground">
+                    (
+                    {getPercentage(
+                      summary.bucket.monthly_budget,
+                      summary.planned,
+                    ).toFixed(1)}
+                    %)
+                  </span>
+                </>
+              ) : isLoading ? (
+                t("common.loading")
+              ) : (
+                t("expenses.missingRates")
+              )}
+            </p>
+          </div>
+          <div>
+            <div className="flex items-center gap-1">
+              <div className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/20" />
+              <p className="text-muted-foreground">{t("buckets.remaining")}</p>
+            </div>
             <p
               className={cn(
                 "flex gap-1 font-medium tabular-nums",
