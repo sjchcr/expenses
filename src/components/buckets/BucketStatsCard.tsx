@@ -6,6 +6,7 @@ import {
 } from "@/components/buckets/bucketUtils";
 import { t } from "i18next";
 import { cn } from "@/lib/utils";
+import SegmentedBar, { type SegmentsProps } from "../ui/segmentedBar";
 
 const BucketStatsCard = ({
   summary,
@@ -25,6 +26,20 @@ const BucketStatsCard = ({
       ? Math.min((Math.max(summary.remaining, 0) / budget) * 100, 100)
       : 0;
   const isNegative = summary.remaining < 0;
+  const segments: SegmentsProps[] = [
+    {
+      value: spentPercent,
+      backgroundColor: isNegative ? "bg-red-500" : "bg-emerald-700",
+    },
+    {
+      value: plannedPercent,
+      backgroundColor: isNegative ? "bg-red-400" : "bg-emerald-500",
+    },
+    {
+      value: remainingPercent,
+      backgroundColor: "bg-muted-foreground/20",
+    },
+  ];
   return (
     <div
       key={summary.bucket.id}
@@ -38,30 +53,10 @@ const BucketStatsCard = ({
             {formatBudgetAmount(summary.bucket.monthly_budget)}{" "}
             {t("buckets.budget")}
           </p>
-          <div
-            className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-muted"
-            role="img"
-            aria-label={`${t("buckets.spent")}: ${spentPercent.toFixed(1)}%, ${t("buckets.planned")}: ${plannedPercent.toFixed(1)}%, ${t("buckets.remaining")}: ${remainingPercent.toFixed(1)}%`}
-          >
-            <div
-              className={cn(
-                "h-full shrink-0 bg-emerald-700",
-                isNegative && "bg-red-500",
-              )}
-              style={{ width: `${spentPercent}%` }}
-            />
-            <div
-              className={cn(
-                "h-full shrink-0 bg-emerald-500",
-                isNegative && "bg-red-400",
-              )}
-              style={{ width: `${plannedPercent}%` }}
-            />
-            <div
-              className="h-full shrink-0 bg-muted-foreground/20"
-              style={{ width: `${remainingPercent}%` }}
-            />
-          </div>
+          <SegmentedBar
+            ariaLabel={`${t("buckets.spent")}: ${spentPercent.toFixed(1)}%, ${t("buckets.planned")}: ${plannedPercent.toFixed(1)}%, ${t("buckets.remaining")}: ${remainingPercent.toFixed(1)}%`}
+            segments={segments}
+          />
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
